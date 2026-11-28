@@ -12,13 +12,16 @@
   <link rel="stylesheet" href="./assets/CSS/portal.css" />
   <link rel="stylesheet" href="./assets/CSS/auth.css" />
   <link rel="stylesheet" href="./assets/CSS/management-link.css" />
-  <style>html[data-protected]:not([data-authorized]) body > :not(#authStatus):not(noscript) { display:none !important; } html[data-authorized] #authStatus { display:none !important; }</style>
+  <link rel="stylesheet" href="./assets/CSS/app-shell.css" />
+  <style>html[data-protected]:not([data-authorized]) body > :not(#authStatus):not(noscript) { display:none !important; } html[data-authorized] #authStatus { display:none !important; } [data-tool][hidden]{display:none!important}</style>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="assets/JavaScript/config.js"></script>
   <script defer src="assets/JavaScript/database.js"></script>
 
   <script defer src="assets/JavaScript/auth.js"></script>
   <script defer src="assets/JavaScript/management-link.js"></script>
+  <script defer src="assets/JavaScript/portal-permissions.js"></script>
+  <script defer src="assets/JavaScript/tool-search.js"></script>
   <script defer src="assets/JavaScript/metrofile.js"></script>
 </head>
 <body>
@@ -36,7 +39,7 @@
   </section>
   <noscript>Please enable JavaScript to access the internal tools portal.</noscript>
   <div class="page-shell">
-    <header class="site-header">
+    <header class="site-header app-header">
       <span class="header-label">Internal tools</span>
       <img id="logo" src="assets/Images/Van%20Rhyns%20Attorneys%20Logo.png" alt="Van Rhyns Attorneys" class="logo">
       <div class="header-account">
@@ -51,7 +54,7 @@
       </div>
     </header>
     <main class="portal-main" id="main-content">
-        <a href="./tools/metrofile/metrofile.html" class="portal-panel metrofile-panel card--metrofile" aria-labelledby="metrofile-title">
+        <a href="./tools/metrofile/metrofile.html" data-tool="metrofile" class="portal-panel metrofile-panel card--metrofile" aria-labelledby="metrofile-title">
           <span class="card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="18" height="5" rx="1"/>
@@ -89,9 +92,14 @@
       <div class="portal-intro">
         <h1 id="tools-title">Tools Portal</h1>
         <p>Access the tools you need to process information and manage your daily work efficiently.</p>
+        <label class="tool-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+          <input id="toolSearch" type="search" autocomplete="off" placeholder="Search available tools" aria-label="Search available tools">
+        </label>
+        <p id="toolSearchEmpty" class="tool-search-empty" role="status" hidden>No tools match your search.</p>
       </div>
       <div class="cards" aria-label="Available tools">
-        <a href="./tools/csv_to_excel/csv_to_excel.html" class="card card--csv">
+        <a href="./tools/csv_to_excel/csv_to_excel.html" data-tool="csv_to_excel" class="card card--csv">
           <span class="card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -110,13 +118,28 @@
           </span>
         </a>
 
+        <a id="managementLink" href="./components/user-provisioning/user-provisioning.html" class="card management-card" hidden aria-labelledby="management-title">
+          <span class="card-icon management-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/>
+              <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </span>
+          <span class="card-content">
+            <span class="card-title" id="management-title">User Provisioning</span>
+            <span class="card-description">Create accounts and manage employee access to portal tools.</span>
+          </span>
+          <span class="card-action">Manage accounts
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
+          </span>
+        </a>
+
       </div>
       </section>
     </main>
-    <footer class="site-footer"><p>Van Rhyns Attorneys &copy; <span id="current-year">2026</span>. All rights reserved.</p></footer>
+    <footer class="site-footer"><p>MysticDev | Van Rhyns Attorneys &copy; 2026. All rights reserved.</p></footer>
   </div>
   <script>
-    document.getElementById('current-year').textContent = new Date().getFullYear();
     setTimeout(() => {
       const status = document.getElementById('authStatus');
       if (document.documentElement.hasAttribute('data-authorized') || window.logout || !status) return;

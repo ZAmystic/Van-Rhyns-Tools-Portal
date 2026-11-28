@@ -52,7 +52,7 @@
         if (!userData?.user) throw new AuthFailure('expired');
         const user = userData.user;
         const { data: profile, error: profileError } = await sb.from('profiles')
-            .select('id, first_name, last_name, role, is_active').eq('id', user.id).maybeSingle();
+            .select('id, first_name, last_name, role, is_active, can_access_csv_to_excel, can_access_metrofile').eq('id', user.id).maybeSingle();
         if (profileError) {
             console.error('[AUTH] Profile query failed:', profileError.code || 'unknown');
             throw new AuthFailure('unavailable');
@@ -73,5 +73,12 @@
         if (reason && Object.hasOwn(messages, reason)) target.searchParams.set('reason', reason);
         if (target.href !== window.location.href) window.location.replace(target.href);
     }
-    window.PortalAuth = Object.freeze({ client, verify, signOut, clearRejectedSession, redirect, messages, AuthFailure });
+    async function hasToolAccess(toolKey, profile = null) {
+        const allowed = { csv_to_excel: 'can_access_csv_to_excel', metrofile: 'can_access_metrofile' };
+        if (!Object.hasOwn(allowed, toolKey)) return false;
+        const current = profile || (await verify()).profile;
+        if (current.role === 'admin') return true;
+        return current.is_active === true && current[allowed[toolKey]] === true;
+    }
+    window.PortalAuth = Object.freeze({ client, verify, signOut, clearRejectedSession, redirect, hasToolAccess, messages, AuthFailure });
 })();

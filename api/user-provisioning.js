@@ -1,0 +1,225 @@
+'use strict';
+
+const TOOLS = new Set(['csv_to_excel', 'metrofile']);
+
+function reply(res, status, payload) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(payload));
+}
+
+function readBody(req) {
+  if (req.body && typeof req.body === 'object') return Promise.resolve(req.body);
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', chunk => { raw += chunk; if (raw.length > 20000) reject(new Error('Request body too large.')); });
+    req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { reject(new Error('Invalid JSON.')); } });
+    req.on('error', reject);
+  });
+}
+
+async function handler(req, res) {
+  if (req.method !== 'POST') return reply(res, 405, { error: 'Method not allowed.' });
+
+  const projectUrl = process.env.SUPABASE_URL;
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const portalUrl = process.env.PORTAL_URL;
+  if (!projectUrl || !publishableKey || !serviceKey) {
+    return reply(res, 503, { error: 'Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, and SUPABASE_SERVICE_ROLE_KEY in the server environment.' });
+  }
+
+  const userToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!userToken) return reply(res, 401, { error: 'Sign in to continue.' });
+
+  async function request(path, options = {}, asUser = false) {
+    const key = asUser ? publishableKey : serviceKey;
+    const headers = {
+      apikey: key,
+      Authorization: `Bearer ${asUser ? userToken : serviceKey}`,
+      Accept: 'application/json',
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.prefer ? { Prefer: options.prefer } : {}),
+    };
+    const response = await fetch(`${projectUrl.replace(/\/$/, '')}${path}`, {
+      method: options.method || 'GET', headers,
+      ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+    });
+    const text = await response.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+    if (!response.ok) {
+      const message = data?.msg || data?.message || data?.hint || data?.error_description || data?.error || 'Supabase request failed.';
+      const error = new Error(String(message)); error.status = response.status; throw error;
+    }
+    return data;
+  }
+
+  try {
+    const authUser = await request('/auth/v1/user', {}, true);
+    const actorRows = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=id,role,is_active`);
+    const actor = actorRows?.[0];
+    if (!actor || actor.is_active !== true || !['admin', 'manager'].includes(actor.role)) {
+      return reply(res, 403, { error: 'Only active administrators and managers can manage employee accounts.' });
+    }
+
+    const body = await readBody(req);
+    if (body.action === 'list') {
+      const profiles = [];
+      for (let offset = 0; ; offset += 1000) {
+        const page = await request(`/rest/v1/profiles?select=id,first_name,last_name,role,is_active,can_access_csv_to_excel,can_access_metrofile&order=first_name.asc&limit=1000&offset=${offset}`);
+        profiles.push(...(page || []));
+        if (!page || page.length < 1000) break;
+      }
+
+      const authUsers = [];
+      for (let pageNumber = 1; ; pageNumber += 1) {
+        const page = await request(`/auth/v1/admin/users?page=${pageNumber}&per_page=1000`);
+        authUsers.push(...(page?.users || []));
+        if (!page?.users || page.users.length < 1000) break;
+      }
+
+      const profileById = new Map(profiles.map(profile => [profile.id, profile]));
+      const users = authUsers.map(authUser => {
+        const profile = profileById.get(authUser.id);
+        return {
+          ...(profile || {}),
+          id: authUser.id,
+          email: authUser.email || '',
+          first_name: profile?.first_name || authUser.user_metadata?.first_name || '',
+          last_name: profile?.last_name || authUser.user_metadata?.last_name || '',
+          role: profile?.role || 'unassigned',
+          is_active: profile ? profile.is_active === true : !authUser.banned_until,
+          profile_missing: !profile,
+          can_access_csv_to_excel: profile?.can_access_csv_to_excel === true,
+          can_access_metrofile: profile?.can_access_metrofile === true,
+        };
+      });
+      users.sort((left, right) => `${left.first_name} ${left.last_name} ${left.email}`.localeCompare(`${right.first_name} ${right.last_name} ${right.email}`));
+      return reply(res, 200, { users });
+    }
+
+    if (body.action === 'invite') {
+      const firstName = String(body.first_name || '').trim();
+      const lastName = String(body.last_name || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      const csv = body.can_access_csv_to_excel === true;
+      const metrofile = body.can_access_metrofile === true;
+      if (!firstName || !lastName || firstName.length > 80 || lastName.length > 80 ||
+          email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return reply(res, 400, { error: 'Enter a valid name and email address.' });
+      }
+      if (!portalUrl) return reply(res, 503, { error: 'Set PORTAL_URL in the server environment.' });
+      let origin;
+      try { origin = new URL(portalUrl).origin; } catch { return reply(res, 503, { error: 'PORTAL_URL must be a valid site URL.' }); }
+      const redirectTo = `${origin}/index.html?setup=1`;
+      const invited = await request(`/auth/v1/invite?redirect_to=${encodeURIComponent(redirectTo)}`, {
+        method: 'POST', body: { email, data: { first_name: firstName, last_name: lastName } },
+      });
+      if (!invited?.id) return reply(res, 502, { error: 'Supabase did not return the invited user.' });
+      try {
+        await request('/rest/v1/profiles?on_conflict=id', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: [{ id: invited.id, first_name: firstName, last_name: lastName, role: 'employee', is_active: true,
+            can_access_csv_to_excel: csv, can_access_metrofile: metrofile }],
+        });
+      } catch (error) {
+        try { await request(`/auth/v1/admin/users/${encodeURIComponent(invited.id)}`, { method: 'DELETE' }); } catch {}
+        throw error;
+      }
+      return reply(res, 200, { ok: true, message: 'Invitation sent. The employee can choose a password from the email link.' });
+    }
+
+    if (body.action === 'update') {
+      const targetId = String(body.user_id || '');
+      if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(targetId)) {
+        return reply(res, 400, { error: 'Choose a valid account.' });
+      }
+      const targetRows = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(targetId)}&select=id,first_name,last_name,role,is_active,can_access_csv_to_excel,can_access_metrofile`);
+      const target = targetRows?.[0];
+      if (!target) return reply(res, 404, { error: 'The account profile was not found.' });
+      const employee = target.role === 'employee';
+      if (!employee && actor.role !== 'admin') {
+        return reply(res, 403, { error: 'Only administrators can edit administrator or manager profile details.' });
+      }
+
+      const firstName = String(body.first_name || '').trim();
+      const lastName = String(body.last_name || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!firstName || !lastName || firstName.length > 80 || lastName.length > 80 ||
+          email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return reply(res, 400, { error: 'Enter a valid name and email address.' });
+      }
+      if (employee && typeof body.is_active !== 'boolean') {
+        return reply(res, 400, { error: 'Choose whether the employee account is active.' });
+      }
+
+      const profilePatch = { first_name: firstName, last_name: lastName };
+      if (employee) Object.assign(profilePatch, {
+        is_active: body.is_active,
+        can_access_csv_to_excel: body.can_access_csv_to_excel === true,
+        can_access_metrofile: body.can_access_metrofile === true,
+      });
+      await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH', prefer: 'return=minimal', body: profilePatch,
+      });
+
+      try {
+        await request(`/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
+          method: 'PATCH', body: { email, user_metadata: { first_name: firstName, last_name: lastName } },
+        });
+      } catch (error) {
+        const rollback = {
+          first_name: target.first_name,
+          last_name: target.last_name,
+          ...(employee ? {
+            is_active: target.is_active,
+            can_access_csv_to_excel: target.can_access_csv_to_excel,
+            can_access_metrofile: target.can_access_metrofile,
+          } : {}),
+        };
+        try {
+          await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(targetId)}`, {
+            method: 'PATCH', prefer: 'return=minimal', body: rollback,
+          });
+        } catch (rollbackError) {
+          console.error('[user-provisioning] Profile rollback failed:', rollbackError.message);
+        }
+        throw error;
+      }
+      return reply(res, 200, { ok: true, message: 'Account details saved.' });
+    }
+
+    const targetId = String(body.user_id || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(targetId) || targetId === actor.id) {
+      return reply(res, 400, { error: 'Choose a valid employee account.' });
+    }
+    const targetRows = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(targetId)}&select=id,role`);
+    if (!targetRows?.[0] || targetRows[0].role !== 'employee') {
+      return reply(res, 404, { error: 'Only employee accounts can be changed here.' });
+    }
+
+    if (body.action === 'permissions') {
+      const csv = body.can_access_csv_to_excel === true;
+      const metrofile = body.can_access_metrofile === true;
+      await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH', prefer: 'return=minimal',
+        body: { can_access_csv_to_excel: csv, can_access_metrofile: metrofile },
+      });
+      return reply(res, 200, { ok: true, message: 'Tool access saved.' });
+    }
+    if (body.action === 'active' && typeof body.is_active === 'boolean') {
+      await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH', prefer: 'return=minimal', body: { is_active: body.is_active },
+      });
+      return reply(res, 200, { ok: true, message: body.is_active ? 'Account reactivated.' : 'Account deactivated.' });
+    }
+    return reply(res, 400, { error: 'Unknown User Provisioning action.' });
+  } catch (error) {
+    console.error('[user-provisioning]', error.message);
+    return reply(res, error.status || 500, { error: error.message || 'The request failed.' });
+  }
+}
+
+module.exports = handler;

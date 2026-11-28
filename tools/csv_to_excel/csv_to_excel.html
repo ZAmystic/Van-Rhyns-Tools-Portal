@@ -1,20 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-protected>
 <head>
   <meta charset="UTF-8">
   <title>CSV to Excel</title>
   <link rel="stylesheet" href="csv_to_excel.css">
-  <link rel="icon" type="image/png" href="./assets/Images/Van%20Rhyns%20Attorneys%20Logo%20Mini.png" />
+  <link rel="stylesheet" href="../../assets/CSS/auth.css">
+  <link rel="stylesheet" href="../../assets/CSS/app-shell.css">
+  <style>html[data-protected]:not([data-authorized]) body>:not(#csvAuthStatus):not(noscript){display:none!important}html[data-authorized] #csvAuthStatus{display:none!important}</style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="../../assets/JavaScript/config.js"></script>
+  <script defer src="../../assets/JavaScript/database.js"></script>
+  <script defer src="./csv-auth.js"></script>
+  <link rel="icon" type="image/png" href="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo%20Mini.png" />
 </head>
 <body>
-  <header class="converter-header">
+  <section id="csvAuthStatus" data-state="loading" role="status" aria-live="polite"><img class="auth-logo" src="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo%20Mini.png" alt="Van Rhyns Attorneys"><p class="auth-eyebrow">Van Rhyns Attorneys - Internal tools</p><div class="auth-symbol" aria-hidden="true"></div><h1 class="auth-title">Checking access</h1><p class="auth-description">Verifying CSV to Excel access.</p><div class="auth-actions"><a class="auth-secondary" href="../../portal.html">Back to Home</a></div></section>
+  <header class="converter-header app-header">
     <a href="../../portal.html" class="back-link">
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <path d="M12.5 4.5 7 10l5.5 5.5M7.5 10H17"/>
       </svg>
       <span>Back to Home</span>
     </a>
-    <img id="logo" src="https://vrattorneys.co.za/wp-content/uploads/2022/06/VR-logo-in-white.png" alt="Logo" class="logo">
+    <img id="logo" src="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo.png" alt="Van Rhyns Attorneys" class="logo">
+    <div class="app-header__account">
+      <div class="app-header__identity"><span>Signed in as</span><strong id="userName"></strong></div>
+      <button id="logoutButton" class="app-button app-button--secondary" type="button">Sign out</button>
+    </div>
   </header>
   <div class="upload-wrapper">
     <h1>Import CSV Data</h1>
@@ -56,7 +68,7 @@
   </div>
 
   <footer class="footer">
-    <p>MysticDevelopment &copy; 2024 CSV to Excel. All rights reserved.</p>
+    <p>MysticDev | Van Rhyns Attorneys &copy; 2026. All rights reserved.</p>
   </footer>
 
   <!-- PapaParse for CSV parsing -->

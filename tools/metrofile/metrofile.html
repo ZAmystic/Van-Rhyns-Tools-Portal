@@ -8,6 +8,7 @@
   <link rel="icon" href="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo%20Mini.png">
   <link rel="stylesheet" href="../../assets/CSS/auth.css">
   <link rel="stylesheet" href="./metrofile.css">
+  <link rel="stylesheet" href="../../assets/CSS/app-shell.css">
   <style>html[data-protected]:not([data-authorized]) body > :not(#authStatus):not(noscript){display:none!important} html[data-authorized] #authStatus{display:none!important}</style>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="../../assets/JavaScript/config.js"></script>
@@ -21,14 +22,14 @@
     <p class="auth-eyebrow">Van Rhyns Attorneys · Internal tools</p>
     <div class="auth-symbol" aria-hidden="true"></div><h1 class="auth-title">Verifying your session</h1>
     <p class="auth-description">Checking access to MetroFile Organizer.</p>
-    <div class="auth-actions"><a class="auth-secondary" href="../../index.html?reason=unavailable">Return to login</a></div>
+    <div class="auth-actions"><a class="auth-secondary" href="../../portal.html">Back to Home</a></div>
   </section>
   <noscript>Enable JavaScript to use the MetroFile Organizer.</noscript>
   <div class="shell" id="app">
     <header class="topbar">
       <a class="back-link" href="../../portal.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 6-6 6 6 6M6 12h13"/></svg> Back to Home</a>
       <img class="brand-logo" src="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo.png" alt="Van Rhyns Attorneys">
-      <div class="account"><span id="staffName"></span><button class="button button-quiet" type="button" id="logoutButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Sign out</button></div>
+      <div class="account"><div class="app-header__identity"><span>Signed in as</span><strong id="staffName"></strong></div><button class="button button-quiet" type="button" id="logoutButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Sign out</button></div>
     </header>
     <main class="workspace">
       <div class="page-heading">
@@ -57,7 +58,7 @@
       </section>
       <p class="page-note">Storage movements are recorded with the signed-in employee and a timestamp.</p>
     </main>
-    <footer>Van Rhyns Attorneys &copy; <span id="year"></span>. All rights reserved.</footer>
+    <footer>MysticDev | Van Rhyns Attorneys &copy; 2026. All rights reserved.</footer>
   </div>
   <dialog id="recordDialog" aria-labelledby="dialogTitle">
     <div class="dialog-header"><div><div class="eyebrow" id="dialogEyebrow">MetroFile Organizer</div><h2 id="dialogTitle">File details</h2></div><button type="button" class="close-button" id="closeDialog" aria-label="Close dialog">×</button></div>

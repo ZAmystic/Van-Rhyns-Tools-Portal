@@ -70,7 +70,7 @@
             }
             const {user, profile} = await auth.verify();
             if (leaving) return;
-            if (userName) userName.textContent = [profile.first_name, profile.last_name].filter(Boolean).join(' ').trim() || user.email || 'Staff member';
+            if (userName) userName.textContent = user.email || [profile.first_name, profile.last_name].filter(Boolean).join(' ').trim() || 'Staff member';
             root.setAttribute('data-authorized', '');
         } catch (error) {
             const code = error?.code;

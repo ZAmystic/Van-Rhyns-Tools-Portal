@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en-ZA" data-protected>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#811d19">
+  <title>User Provisioning | Van Rhyns Attorneys</title>
+  <link rel="icon" href="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo%20Mini.png">
+  <link rel="stylesheet" href="../../assets/CSS/auth.css">
+  <link rel="stylesheet" href="./user-provisioning.css">
+  <link rel="stylesheet" href="../../assets/CSS/app-shell.css">
+  <style>html[data-protected]:not([data-authorized]) body>:not(#authStatus):not(noscript){display:none!important}html[data-authorized] #authStatus{display:none!important}</style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="../../assets/JavaScript/config.js"></script>
+  <script defer src="../../assets/JavaScript/database.js"></script>
+  <script defer src="./user-provisioning.js"></script>
+</head>
+<body>
+  <section id="authStatus" data-state="loading" role="status" aria-live="polite">
+    <img class="auth-logo" src="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo%20Mini.png" alt="Van Rhyns Attorneys">
+    <p class="auth-eyebrow">Van Rhyns Attorneys - Internal tools</p>
+    <div class="auth-symbol" aria-hidden="true"></div><h1 class="auth-title">Checking access</h1>
+    <p class="auth-description">Verifying your management access.</p>
+    <div class="auth-actions"><a class="auth-secondary" href="../../portal.html">Back to Home</a></div>
+  </section>
+  <noscript>Enable JavaScript to manage staff accounts.</noscript>
+  <div class="up-shell">
+    <header class="app-header up-header">
+      <a href="../../portal.html" class="app-header__back">Back to Home</a>
+      <img class="app-header__logo" src="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo.png" alt="Van Rhyns Attorneys">
+      <div class="app-header__account">
+        <div class="app-header__identity"><span>Signed in as</span><strong id="userEmail"></strong></div>
+        <button id="logoutButton" type="button" class="app-button app-button--secondary">Sign out</button>
+      </div>
+    </header>
+    <main class="up-main">
+      <div class="up-heading"><span class="up-eyebrow">Management</span><h1>User Provisioning</h1><p>Find accounts, manage employee access and invite new staff.</p></div>
+      <div id="notice" class="up-notice" role="status" aria-live="polite" hidden></div>
+      <section class="up-panel" aria-labelledby="staff-title">
+        <div class="up-panel-title up-staff-title">
+          <div><h2 id="staff-title">Accounts</h2><p id="accountSummary">All portal accounts</p></div>
+          <button id="refreshButton" type="button" class="app-button app-button--secondary">Refresh</button>
+        </div>
+        <div class="up-toolbar">
+          <label class="up-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+            <input id="accountSearch" type="search" autocomplete="off" placeholder="Search accounts by name, email or role" aria-label="Search accounts">
+          </label>
+          <button id="createAccountButton" type="button" class="app-button app-button--primary">Create Account</button>
+        </div>
+        <div id="staffList" class="up-list"><p class="up-empty">Loading accounts...</p></div>
+      </section>
+    </main>
+    <footer class="up-footer">MysticDev | Van Rhyns Attorneys &copy; 2026. All rights reserved.</footer>
+  </div>
+  <dialog id="createAccountDialog" class="up-dialog" aria-labelledby="invite-title">
+    <div class="up-dialog-header">
+      <div><span class="up-eyebrow">New account</span><h2 id="invite-title">Create Account</h2></div>
+      <button id="closeCreateAccount" type="button" class="app-button app-button--icon" aria-label="Close dialog">&times;</button>
+    </div>
+    <div class="up-dialog-body">
+      <p class="up-dialog-intro">The employee will receive an email link to create their password.</p>
+      <form id="inviteForm" class="up-form">
+        <label>First name<input name="first_name" autocomplete="given-name" maxlength="80" required></label>
+        <label>Last name<input name="last_name" autocomplete="family-name" maxlength="80" required></label>
+        <label class="up-email">Work email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <fieldset class="up-tools"><legend>Tool access</legend>
+          <label class="up-check"><input type="checkbox" name="csv" checked><span><strong>CSV to Excel</strong><small>Allow access to the CSV conversion page.</small></span></label>
+          <label class="up-check"><input type="checkbox" name="metrofile"><span><strong>MetroFile Storage</strong><small>Allow access to the MetroFile organizer.</small></span></label>
+        </fieldset>
+        <div class="up-form-actions"><button type="button" id="cancelCreateAccount" class="app-button app-button--secondary">Cancel</button><button id="inviteButton" class="app-button app-button--primary" type="submit">Create account</button></div>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="editAccountDialog" class="up-dialog" aria-labelledby="editAccountTitle">
+    <div class="up-dialog-header">
+      <div><span class="up-eyebrow">Account profile</span><h2 id="editAccountTitle">Edit account</h2></div>
+      <button id="closeEditAccount" type="button" class="app-button app-button--icon" aria-label="Close dialog">&times;</button>
+    </div>
+    <div class="up-dialog-body">
+      <p class="up-dialog-intro" id="editAccountIntro">Update the account profile and access.</p>
+      <div id="editAccountMessage" class="up-dialog-error" role="alert" hidden></div>
+      <form id="editAccountForm" class="up-form">
+        <label>First name<input id="editFirstName" name="first_name" autocomplete="given-name" maxlength="80" required></label>
+        <label>Last name<input id="editLastName" name="last_name" autocomplete="family-name" maxlength="80" required></label>
+        <label class="up-email">Work email<input id="editEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <fieldset id="editToolFields" class="up-tools"><legend>Tool access</legend>
+          <label class="up-check"><input id="editCsvAccess" type="checkbox" name="csv"><span><strong>CSV to Excel</strong><small>Allow access to the CSV conversion page.</small></span></label>
+          <label class="up-check"><input id="editMetrofileAccess" type="checkbox" name="metrofile"><span><strong>MetroFile Storage</strong><small>Allow access to the MetroFile organizer.</small></span></label>
+        </fieldset>
+        <label id="editActiveField" class="up-check up-active-check"><input id="editIsActive" type="checkbox" name="is_active"><span><strong>Account is active</strong><small>Inactive employees cannot sign in to the portal.</small></span></label>
+        <p id="protectedAccountNote" class="up-protected-note" hidden>Administrator and manager access levels and active status are protected here. Only an administrator can edit their profile details.</p>
+        <div class="up-form-actions">
+          <button type="button" id="cancelEditAccount" class="app-button app-button--secondary">Close</button>
+          <button id="saveAccountChanges" class="app-button app-button--primary" type="submit">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</body>
+</html>

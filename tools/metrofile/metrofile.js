@@ -360,7 +360,6 @@
     $('clearFilters').addEventListener('click', () => selectTab(state.tab)); $('removeBinFilter').addEventListener('click', () => { state.bin = null; state.page = 1; updateFilters(); loadList(); });
     $('prevPage').addEventListener('click', () => { if (state.page > 1) { state.page--; loadList(); } }); $('nextPage').addEventListener('click', () => { if (state.page * PAGE_SIZE < state.total) { state.page++; loadList(); } });
     $('refresh').addEventListener('click', refreshAll); $('createBin').addEventListener('click', openNewBin); $('createFile').addEventListener('click', openNewFile);
-    $('year').textContent = new Date().getFullYear();
     if (!CONFIG) { notice('Invalid MetroFile environment configuration.', true); return; }
     $('environmentLabel').hidden = !CONFIG.showEnvironmentLabel; $('environmentLabel').textContent = CONFIG.environmentLabel;
     function authorizationChanged() { if (allowed()) { if (!state.started) { state.started = true; updateFilters(); refreshAll(); } } else { state.started = false; state.listToken++; state.statsToken++; state.detailToken++; clearTimeout(state.searchTimer); if (dialog.open) dialog.close(); $('dialogBody').replaceChildren(); $('tableBody').replaceChildren(); state.rows = []; state.total = 0; notice(); } }

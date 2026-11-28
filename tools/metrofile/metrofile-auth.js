@@ -37,8 +37,12 @@
         try {
             if (!auth || !window.supabaseClient) throw new Error('Authentication configuration missing');
             const { user, profile } = await auth.verify();
+            if (!(await auth.hasToolAccess('metrofile', profile))) {
+                show('Access not assigned', 'Your account does not currently have MetroFile Storage access. Contact Management to request it.');
+                return;
+            }
             if (leaving) return;
-            document.getElementById('staffName').textContent = [profile.first_name, profile.last_name].filter(Boolean).join(' ') || user.email || 'Staff member';
+            document.getElementById('staffName').textContent = user.email || [profile.first_name, profile.last_name].filter(Boolean).join(' ') || 'Staff member';
             root.setAttribute('data-authorized', '');
         } catch (error) {
             if (leaving) return;
