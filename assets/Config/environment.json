@@ -1,5 +1,5 @@
 {
-    "mode": "demo",
+    "mode": "production",
     "environments": {
         "demo": {
             "filesTable": "demo_storage_files",
