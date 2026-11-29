@@ -166,6 +166,10 @@
         ? 'Managers can manage portal access. Admin access stays reserved for the protected administrator account.'
         : 'Only an administrator can change an account role. Admin access is reserved.';
     document.getElementById('saveAccountChanges').hidden = !canEditDetails;
+    document.getElementById('resetAccountPassword').hidden = !(
+      user.id !== currentProfile?.id && !user.profile_missing &&
+      (employee || currentProfile?.role === 'admin' && user.role === 'manager')
+    );
     const note = document.getElementById('protectedAccountNote');
     note.hidden = user.role === 'employee' && !user.profile_missing && currentProfile?.role !== 'admin';
     note.textContent = user.profile_missing
@@ -265,6 +269,28 @@
       await load();
     } catch (error) {
       message.textContent = error.message || 'The account could not be updated.';
+      message.hidden = false;
+    } finally {
+      busy = false;
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('resetAccountPassword').addEventListener('click', async event => {
+    if (busy || !editingUser) return;
+    const button = event.currentTarget;
+    const message = document.getElementById('editAccountMessage');
+    busy = true;
+    button.disabled = true;
+    message.hidden = true;
+    try {
+      const result = await api('reset_password', { user_id: editingUser.id });
+      message.textContent = result.message || 'Password reset email sent.';
+      message.dataset.kind = 'success';
+      message.hidden = false;
+    } catch (error) {
+      message.textContent = error.message || 'Could not send a password reset email.';
+      message.dataset.kind = 'error';
       message.hidden = false;
     } finally {
       busy = false;

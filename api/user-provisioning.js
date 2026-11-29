@@ -34,6 +34,15 @@ function reply(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+function getPasswordSetupRedirect(value) {
+  let url;
+  try { url = new URL(value); } catch { throw new Error('PORTAL_URL must be a valid site URL.'); }
+  if (url.protocol !== 'https:' || /(^|\.)localhost$|^127\.0\.0\.1$/i.test(url.hostname)) {
+    throw new Error('PORTAL_URL must be the public HTTPS portal address.');
+  }
+  return `${url.origin}/index.html?setup=1`;
+}
+
 function readBody(req) {
   if (req.body && typeof req.body === 'object') {
     const size = Buffer.byteLength(JSON.stringify(req.body));
@@ -190,9 +199,9 @@ async function handler(req, res) {
         return reply(res, 400, { error: 'Enter a valid name and email address.' });
       }
       if (!portalUrl) return reply(res, 503, { error: 'Set PORTAL_URL in the server environment.' });
-      let origin;
-      try { origin = new URL(portalUrl).origin; } catch { return reply(res, 503, { error: 'PORTAL_URL must be a valid site URL.' }); }
-      const redirectTo = `${origin}/index.html?setup=1`;
+      let redirectTo;
+      try { redirectTo = getPasswordSetupRedirect(portalUrl); }
+      catch (error) { return reply(res, 503, { error: error.message }); }
       const invited = await request(`/auth/v1/invite?redirect_to=${encodeURIComponent(redirectTo)}`, {
         method: 'POST', body: { email, data: { first_name: firstName, last_name: lastName } },
       });
@@ -208,6 +217,29 @@ async function handler(req, res) {
         throw error;
       }
       return reply(res, 200, { ok: true, message: 'Invitation sent. The employee can choose a password from the email link.' });
+    }
+
+    if (body.action === 'reset_password') {
+      const targetId = String(body.user_id || '');
+      if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(targetId) || targetId === authUser.id) {
+        return reply(res, 400, { error: 'Choose another valid account.' });
+      }
+      const targetRows = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(targetId)}&select=id,role,is_active`);
+      const target = targetRows?.[0];
+      if (!target || (actor.role !== 'admin' && target.role !== 'employee')) {
+        return reply(res, 404, { error: 'Only accounts you manage can receive a password reset.' });
+      }
+      if (!portalUrl) return reply(res, 503, { error: 'Set PORTAL_URL in the server environment.' });
+      let redirectTo;
+      try { redirectTo = getPasswordSetupRedirect(portalUrl); }
+      catch (error) { return reply(res, 503, { error: error.message }); }
+      const authTarget = await request(`/auth/v1/admin/users/${encodeURIComponent(targetId)}`);
+      const email = String(authTarget?.email || '').trim().toLowerCase();
+      if (!email || email.length > 254) return reply(res, 404, { error: 'The account does not have a valid email address.' });
+      await request(`/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
+        method: 'POST', body: { email },
+      }, true);
+      return reply(res, 200, { ok: true, message: 'Password reset email sent.' });
     }
 
     if (body.action === 'update') {
