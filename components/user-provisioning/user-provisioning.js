@@ -149,19 +149,32 @@
     document.getElementById('editCsvAccess').checked = user.can_access_csv_to_excel === true;
     document.getElementById('editMetrofileAccess').checked = user.can_access_metrofile === true;
     document.getElementById('editIsActive').checked = user.is_active === true;
+    document.getElementById('editActiveState').textContent = user.is_active === true ? 'Active' : 'Inactive';
+    document.getElementById('editRole').value = user.role || 'employee';
     document.getElementById('editFirstName').disabled = !canEditDetails;
     document.getElementById('editLastName').disabled = !canEditDetails;
     document.getElementById('editEmail').disabled = !canEditDetails;
-    document.getElementById('editToolFields').disabled = !employee;
-    document.getElementById('editIsActive').disabled = !employee;
+    const canEditAccess = employee || (currentProfile?.role === 'admin' && user.role !== 'admin' && user.profile_missing !== true);
+    const canEditRole = currentProfile?.role === 'admin' && user.role !== 'admin' && user.profile_missing !== true;
+    document.getElementById('editToolFields').disabled = !canEditAccess;
+    document.getElementById('editIsActive').disabled = !canEditAccess;
+    document.getElementById('editRole').disabled = !canEditRole;
+    document.getElementById('editRole').querySelector('option[value="admin"]').disabled = user.role !== 'admin';
+    document.getElementById('roleHelp').textContent = user.role === 'admin'
+      ? 'Admin access is reserved for this protected administrator account.'
+      : canEditRole
+        ? 'Managers can manage portal access. Admin access stays reserved for the protected administrator account.'
+        : 'Only an administrator can change an account role. Admin access is reserved.';
     document.getElementById('saveAccountChanges').hidden = !canEditDetails;
     const note = document.getElementById('protectedAccountNote');
-    note.hidden = employee;
-    note.textContent = canEditDetails
-      ? 'Administrator and manager access levels, tool grants, and active status are protected. Name and email can be updated.'
-      : user.profile_missing
+    note.hidden = user.role === 'employee' && !user.profile_missing && currentProfile?.role !== 'admin';
+    note.textContent = user.profile_missing
         ? 'This account has no portal profile, so it cannot be edited here.'
-        : 'Only an administrator can edit manager or administrator profile details. Their access and active status remain protected.';
+        : user.role === 'admin'
+          ? 'Role and active status are protected for the administrator account. Name and email can be updated.'
+          : currentProfile?.role !== 'admin'
+            ? 'Only an administrator can change roles. Employee tool access and active status can still be managed.'
+            : 'Admin access is reserved for the protected administrator account.';
     document.getElementById('editAccountMessage').hidden = true;
     if (!editDialog.open) editDialog.showModal();
   }
@@ -176,6 +189,9 @@
   document.getElementById('cancelCreateAccount').addEventListener('click', closeCreateDialog);
   document.getElementById('closeEditAccount').addEventListener('click', closeEditDialog);
   document.getElementById('cancelEditAccount').addEventListener('click', closeEditDialog);
+  document.getElementById('editIsActive').addEventListener('change', event => {
+    document.getElementById('editActiveState').textContent = event.currentTarget.checked ? 'Active' : 'Inactive';
+  });
   search.addEventListener('input', filterAccounts);
 
   document.getElementById('inviteForm').addEventListener('submit', async event => {
@@ -233,7 +249,8 @@
       last_name: String(values.get('last_name') || '').trim(),
       email: String(values.get('email') || '').trim().toLowerCase(),
     };
-    if (editingUser.role === 'employee') Object.assign(payload, {
+    if (currentProfile?.role === 'admin' && editingUser.role !== 'admin') payload.role = String(values.get('role') || 'employee');
+    if (editingUser.role === 'employee' || currentProfile?.role === 'admin' && editingUser.role !== 'admin') Object.assign(payload, {
       can_access_csv_to_excel: values.has('csv'),
       can_access_metrofile: values.has('metrofile'),
       is_active: values.has('is_active'),

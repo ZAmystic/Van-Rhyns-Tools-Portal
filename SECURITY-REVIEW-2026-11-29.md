@@ -50,7 +50,7 @@ An admin account should not be demotable or deactivatable through profile change
 
 **How it was solved**
 
-Verified the database `protect_admin_profile` trigger rejects deletion, demotion, role reassignment, and deactivation of administrator profiles. A controlled role-change attempt returned SQLSTATE `42501`; the test was rolled back. The API's account update path does not grant managers the ability to edit administrator or manager profiles.
+Verified the database `protect_admin_profile` trigger rejects deletion, demotion, role reassignment, and deactivation of administrator profiles. A controlled role-change attempt returned SQLSTATE `42501`; the test was rolled back. The API lets administrators assign Employee or Manager to non-admin accounts, but never permits assigning or changing an Admin role. Managers cannot change roles, and the protected administrator account cannot be modified beyond name and email.
 
 ### Provisioning endpoint accepted oversized or malformed requests — [Fixed]
 

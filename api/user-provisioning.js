@@ -219,6 +219,7 @@ async function handler(req, res) {
       const target = targetRows?.[0];
       if (!target) return reply(res, 404, { error: 'The account profile was not found.' });
       const employee = target.role === 'employee';
+      const protectedAdmin = target.role === 'admin';
       if (!employee && actor.role !== 'admin') {
         return reply(res, 403, { error: 'Only administrators can edit administrator or manager profile details.' });
       }
@@ -230,12 +231,23 @@ async function handler(req, res) {
           email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return reply(res, 400, { error: 'Enter a valid name and email address.' });
       }
-      if (employee && typeof body.is_active !== 'boolean') {
-        return reply(res, 400, { error: 'Choose whether the employee account is active.' });
+      const canEditAccess = employee || (actor.role === 'admin' && !protectedAdmin);
+      if (canEditAccess && typeof body.is_active !== 'boolean') {
+        return reply(res, 400, { error: 'Choose whether the account is active.' });
+      }
+      let nextRole;
+      if (Object.hasOwn(body, 'role')) {
+        if (actor.role !== 'admin') return reply(res, 403, { error: 'Only administrators can change portal roles.' });
+        if (protectedAdmin) return reply(res, 403, { error: 'The protected administrator role cannot be changed.' });
+        nextRole = String(body.role || '');
+        if (!['employee', 'manager'].includes(nextRole)) {
+          return reply(res, 400, { error: 'Choose Employee or Manager. Admin access is reserved.' });
+        }
       }
 
       const profilePatch = { first_name: firstName, last_name: lastName };
-      if (employee) Object.assign(profilePatch, {
+      if (nextRole) profilePatch.role = nextRole;
+      if (canEditAccess) Object.assign(profilePatch, {
         is_active: body.is_active,
         can_access_csv_to_excel: body.can_access_csv_to_excel === true,
         can_access_metrofile: body.can_access_metrofile === true,
@@ -252,7 +264,8 @@ async function handler(req, res) {
         const rollback = {
           first_name: target.first_name,
           last_name: target.last_name,
-          ...(employee ? {
+          ...(canEditAccess ? {
+            ...(nextRole ? { role: target.role } : {}),
             is_active: target.is_active,
             can_access_csv_to_excel: target.can_access_csv_to_excel,
             can_access_metrofile: target.can_access_metrofile,

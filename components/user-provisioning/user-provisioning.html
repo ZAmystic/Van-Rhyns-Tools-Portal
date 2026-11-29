@@ -81,15 +81,33 @@
       <p class="up-dialog-intro" id="editAccountIntro">Update the account profile and access.</p>
       <div id="editAccountMessage" class="up-dialog-error" role="alert" hidden></div>
       <form id="editAccountForm" class="up-form">
-        <label>First name<input id="editFirstName" name="first_name" autocomplete="given-name" maxlength="80" required></label>
-        <label>Last name<input id="editLastName" name="last_name" autocomplete="family-name" maxlength="80" required></label>
-        <label class="up-email">Work email<input id="editEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label>
-        <fieldset id="editToolFields" class="up-tools"><legend>Tool access</legend>
-          <label class="up-check"><input id="editCsvAccess" type="checkbox" name="csv"><span><strong>CSV to Excel</strong><small>Allow access to the CSV conversion page.</small></span></label>
-          <label class="up-check"><input id="editMetrofileAccess" type="checkbox" name="metrofile"><span><strong>MetroFile Storage</strong><small>Allow access to the MetroFile organizer.</small></span></label>
-        </fieldset>
-        <label id="editActiveField" class="up-check up-active-check"><input id="editIsActive" type="checkbox" name="is_active"><span><strong>Account is active</strong><small>Inactive employees cannot sign in to the portal.</small></span></label>
-        <p id="protectedAccountNote" class="up-protected-note" hidden>Administrator and manager access levels and active status are protected here. Only an administrator can edit their profile details.</p>
+        <section class="up-edit-section up-user-details" aria-labelledby="userDetailsHeading">
+          <div class="up-section-heading"><span class="up-section-icon" aria-hidden="true">01</span><div><h3 id="userDetailsHeading">User details</h3><p>Name, contact email and account status</p></div></div>
+          <div class="up-details-grid">
+            <label>First name<input id="editFirstName" name="first_name" autocomplete="given-name" maxlength="80" required></label>
+            <label>Last name<input id="editLastName" name="last_name" autocomplete="family-name" maxlength="80" required></label>
+            <label class="up-email">Work email<input id="editEmail" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label id="editActiveField" class="up-check up-active-check"><input id="editIsActive" type="checkbox" name="is_active"><span><strong>Active account</strong><small>Inactive accounts cannot sign in to the portal.</small></span><span class="up-active-state" id="editActiveState">Active</span></label>
+          </div>
+        </section>
+        <section class="up-edit-section up-role-perms" aria-labelledby="rolePermsHeading">
+          <div class="up-section-heading"><span class="up-section-icon" aria-hidden="true">02</span><div><h3 id="rolePermsHeading">Role perms</h3><p>Choose a portal role and tool access</p></div></div>
+          <div class="up-role-row">
+            <label class="up-role-field" for="editRole">Portal role
+              <select id="editRole" name="role">
+                <option value="admin">Admin — protected</option>
+                <option value="manager">Manager</option>
+                <option value="employee">Employee</option>
+              </select>
+            </label>
+            <p id="roleHelp" class="up-role-help">Admin access is reserved for the protected administrator account.</p>
+          </div>
+          <fieldset id="editToolFields" class="up-tools"><legend>Tool permissions</legend>
+            <label class="up-check"><input id="editCsvAccess" type="checkbox" name="csv"><span><strong>CSV to Excel</strong><small>Access to the CSV conversion page.</small></span></label>
+            <label class="up-check"><input id="editMetrofileAccess" type="checkbox" name="metrofile"><span><strong>MetroFile Storage</strong><small>Access to the MetroFile organizer.</small></span></label>
+          </fieldset>
+        </section>
+        <p id="protectedAccountNote" class="up-protected-note" hidden></p>
         <div class="up-form-actions">
           <button type="button" id="cancelEditAccount" class="app-button app-button--secondary">Close</button>
           <button id="saveAccountChanges" class="app-button app-button--primary" type="submit">Save changes</button>
