@@ -24,24 +24,26 @@ async function handler(req, res) {
 
   const projectUrl = process.env.SUPABASE_URL;
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
   const portalUrl = process.env.PORTAL_URL;
-  if (!projectUrl || !publishableKey || !serviceKey) {
-    return reply(res, 503, { error: 'Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, and SUPABASE_SERVICE_ROLE_KEY in the server environment.' });
+  if (!projectUrl || !publishableKey || !secretKey) {
+    return reply(res, 503, { error: 'Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, and SUPABASE_SECRET_KEY in the server environment.' });
   }
 
   const userToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!userToken) return reply(res, 401, { error: 'Sign in to continue.' });
 
   async function request(path, options = {}, asUser = false) {
-    const key = asUser ? publishableKey : serviceKey;
+    const key = asUser ? publishableKey : secretKey;
     const headers = {
       apikey: key,
-      Authorization: `Bearer ${asUser ? userToken : serviceKey}`,
       Accept: 'application/json',
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       ...(options.prefer ? { Prefer: options.prefer } : {}),
     };
+    // Modern Supabase API keys are opaque values, not JWTs. Send the secret
+    // only via apikey; only the signed-in user token belongs in Authorization.
+    if (asUser) headers.Authorization = `Bearer ${userToken}`;
     const response = await fetch(`${projectUrl.replace(/\/$/, '')}${path}`, {
       method: options.method || 'GET', headers,
       ...(options.body ? { body: JSON.stringify(options.body) } : {}),
