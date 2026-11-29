@@ -30,7 +30,7 @@ Internal tools portal for Van Rhyns Attorneys. It uses plain HTML, CSS, and Java
    Keep `.env` private. The Supabase secret key is read by the local server for account provisioning; it must never be placed in browser code, chat, or Git. Supabase secret keys are sent in the apikey header, not as a Bearer token. The local server exposes only the Supabase URL and publishable key to the browser.
 
 4. In Supabase, confirm the portal schema is applied. `public.profiles` needs `id`, `first_name`, `last_name`, `role`, `is_active`, `can_access_csv_to_excel`, and `can_access_metrofile`. The repository checkout does not currently contain the referenced SQL migration, so apply the approved project migration from your database source before testing account management.
-5. In Supabase **Authentication → URL Configuration**, add `http://127.0.0.1:3000/index.html?setup=1` to the allowed redirect URLs for invitation/password setup.
+5. In Supabase **Authentication ÔåÆ URL Configuration**, add `http://127.0.0.1:3000/index.html?setup=1` to the allowed redirect URLs for invitation/password setup.
 
 ### Start the portal
 
@@ -82,10 +82,10 @@ After deployment, add the production password setup URL (`https://YOUR-DOMAIN/in
 
 The app requires static hosting **and** a same-origin Node API route for invitations and account management. Keep Supabase's secret key server-side.
 
-- **Vercel** — closest fit to the current repository: it already has `vercel.json`, a root `api/` function, and a build script. Configure the build command as `node scripts/build.cjs`, the output directory as `dist`, and set all four environment variables. Vercel's [free Hobby tier](https://vercel.com/docs/plans/hobby) is limited to personal/non-commercial use, so a law firm's production portal requires an eligible paid plan.
-- **Netlify Free** — supports static hosting and [server-side functions](https://docs.netlify.com/build/functions/), but this Node request/response handler needs a Netlify server/function adapter and route configuration first. The current Free plan has a [hard monthly credit cap](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/); the site may pause after reaching it, so watch usage.
-- **Cloudflare Pages/Workers Free** — can run static assets and [server-side functions](https://developers.cloudflare.com/pages/functions/), but this API needs adapting to the Workers/Pages request model and environment bindings. Test auth redirects and the provisioning API after adapting it.
-- **Render Free** — can run the existing Node server for a preview or final testing environment. Free web services [spin down after 15 minutes idle](https://render.com/docs/free) and can take about a minute to wake; Render says free services are not for production applications.
+- **Vercel** ÔÇö closest fit to the current repository: it already has `vercel.json`, a root `api/` function, and a build script. Configure the build command as `node scripts/build.cjs`, the output directory as `dist`, and set all four environment variables. Vercel's [free Hobby tier](https://vercel.com/docs/plans/hobby) is limited to personal/non-commercial use, so a law firm's production portal requires an eligible paid plan.
+- **Netlify Free** ÔÇö supports static hosting and [server-side functions](https://docs.netlify.com/build/functions/), but this Node request/response handler needs a Netlify server/function adapter and route configuration first. The current Free plan has a [hard monthly credit cap](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/); the site may pause after reaching it, so watch usage.
+- **Cloudflare Pages/Workers Free** ÔÇö can run static assets and [server-side functions](https://developers.cloudflare.com/pages/functions/), but this API needs adapting to the Workers/Pages request model and environment bindings. Test auth redirects and the provisioning API after adapting it.
+- **Render Free** ÔÇö can run the existing Node server for a preview or final testing environment. Free web services [spin down after 15 minutes idle](https://render.com/docs/free) and can take about a minute to wake; Render says free services are not for production applications.
 
 GitHub Pages and other static-only hosts are not sufficient by themselves because they cannot run `/api/user-provisioning`. They would need a separately hosted API configured on the same origin or a compatible proxy.
 
