@@ -1,26 +1,92 @@
 'use strict';
 
-const TOOLS = new Set(['csv_to_excel', 'metrofile']);
+const MAX_BODY_BYTES = 20_000;
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT_PER_WINDOW = 60;
+const actorRequestWindows = new Map();
+
+function takeActorQuota(actorId) {
+  const now = Date.now();
+  let window = actorRequestWindows.get(actorId);
+  if (!window || now >= window.startedAt + RATE_WINDOW_MS) window = { startedAt: now, count: 0 };
+  if (window.count >= RATE_LIMIT_PER_WINDOW) return false;
+  window.count += 1;
+  actorRequestWindows.set(actorId, window);
+  if (actorRequestWindows.size > 5000) {
+    for (const [id, entry] of actorRequestWindows) {
+      if (now >= entry.startedAt + RATE_WINDOW_MS) actorRequestWindows.delete(id);
+    }
+  }
+  return true;
+}
 
 function reply(res, status, payload) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (process.env.RENDER) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   res.end(JSON.stringify(payload));
 }
 
 function readBody(req) {
-  if (req.body && typeof req.body === 'object') return Promise.resolve(req.body);
+  if (req.body && typeof req.body === 'object') {
+    const size = Buffer.byteLength(JSON.stringify(req.body));
+    if (size > MAX_BODY_BYTES) return Promise.reject(Object.assign(new Error('Request body too large.'), { status: 413 }));
+    return Promise.resolve(req.body);
+  }
   return new Promise((resolve, reject) => {
-    let raw = '';
-    req.on('data', chunk => { raw += chunk; if (raw.length > 20000) reject(new Error('Request body too large.')); });
-    req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { reject(new Error('Invalid JSON.')); } });
+    const contentType = String(req.headers['content-type'] || '').split(';', 1)[0].trim().toLowerCase();
+    if (contentType !== 'application/json') {
+      req.resume();
+      reject(Object.assign(new Error('Content-Type must be application/json.'), { status: 415 }));
+      return;
+    }
+    const declaredLength = Number(req.headers['content-length'] || 0);
+    if (declaredLength > MAX_BODY_BYTES) {
+      req.resume();
+      reject(Object.assign(new Error('Request body too large.'), { status: 413 }));
+      return;
+    }
+    const chunks = [];
+    let bytes = 0;
+    let tooLarge = false;
+    req.on('data', chunk => {
+      bytes += chunk.length;
+      if (bytes > MAX_BODY_BYTES) {
+        tooLarge = true;
+        chunks.length = 0;
+        req.resume();
+        return;
+      }
+      if (!tooLarge) chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (tooLarge) { reject(Object.assign(new Error('Request body too large.'), { status: 413 })); return; }
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        const body = raw ? JSON.parse(raw) : {};
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Invalid JSON.');
+        resolve(body);
+      } catch { reject(Object.assign(new Error('Invalid JSON.'), { status: 400 })); }
+    });
     req.on('error', reject);
   });
 }
 
 async function handler(req, res) {
   if (req.method !== 'POST') return reply(res, 405, { error: 'Method not allowed.' });
+
+  const contentLength = Number(req.headers['content-length'] || 0);
+  if (contentLength > MAX_BODY_BYTES) {
+    req.resume?.();
+    return reply(res, 413, { error: 'Request body too large.' });
+  }
 
   const projectUrl = process.env.SUPABASE_URL;
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -30,8 +96,15 @@ async function handler(req, res) {
     return reply(res, 503, { error: 'Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, and SUPABASE_SECRET_KEY in the server environment.' });
   }
 
-  const userToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!userToken) return reply(res, 401, { error: 'Sign in to continue.' });
+  let supabaseUrl;
+  try { supabaseUrl = new URL(projectUrl); } catch { return reply(res, 503, { error: 'The authentication service is not configured correctly.' }); }
+  if (supabaseUrl.protocol !== 'https:' || !supabaseUrl.hostname.endsWith('.supabase.co')) {
+    return reply(res, 503, { error: 'The authentication service is not configured correctly.' });
+  }
+  const authorization = String(req.headers.authorization || '');
+  const tokenMatch = authorization.match(/^Bearer ([^\s]+)$/i);
+  const userToken = tokenMatch?.[1] || '';
+  if (!userToken || userToken.length > 8192) return reply(res, 401, { error: 'Sign in to continue.' });
 
   async function request(path, options = {}, asUser = false) {
     const key = asUser ? publishableKey : secretKey;
@@ -44,8 +117,10 @@ async function handler(req, res) {
     // Modern Supabase API keys are opaque values, not JWTs. Send the secret
     // only via apikey; only the signed-in user token belongs in Authorization.
     if (asUser) headers.Authorization = `Bearer ${userToken}`;
-    const response = await fetch(`${projectUrl.replace(/\/$/, '')}${path}`, {
+    const response = await fetch(`${supabaseUrl.origin}${path}`, {
       method: options.method || 'GET', headers,
+      signal: AbortSignal.timeout(10_000),
+      redirect: 'error',
       ...(options.body ? { body: JSON.stringify(options.body) } : {}),
     });
     const text = await response.text();
@@ -60,6 +135,8 @@ async function handler(req, res) {
 
   try {
     const authUser = await request('/auth/v1/user', {}, true);
+    if (!authUser?.id) return reply(res, 401, { error: 'Your session is invalid or has expired.' });
+    if (!takeActorQuota(authUser.id)) return reply(res, 429, { error: 'Too many requests. Try again shortly.' });
     const actorRows = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=id,role,is_active`);
     const actor = actorRows?.[0];
     if (!actor || actor.is_active !== true || !['admin', 'manager'].includes(actor.role)) {
@@ -219,8 +296,17 @@ async function handler(req, res) {
     }
     return reply(res, 400, { error: 'Unknown User Provisioning action.' });
   } catch (error) {
-    console.error('[user-provisioning]', error.message);
-    return reply(res, error.status || 500, { error: error.message || 'The request failed.' });
+    console.error('[user-provisioning] Request failed', { status: error.status || 500 });
+    const status = error.status || 500;
+    const publicMessage = status === 400 ? 'The request could not be completed.' :
+      status === 401 ? 'Your session is invalid or has expired.' :
+      status === 403 ? 'You do not have permission to perform this action.' :
+      status === 404 ? 'The requested account or resource was not found.' :
+      status === 413 ? 'Request body too large.' :
+      status === 415 ? 'Content-Type must be application/json.' :
+      status === 429 ? 'Too many requests. Try again shortly.' :
+      status >= 500 ? 'The request failed. Try again later.' : 'The request could not be completed.';
+    return reply(res, status, { error: publicMessage });
   }
 }
 

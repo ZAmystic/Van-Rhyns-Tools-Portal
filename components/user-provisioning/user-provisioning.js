@@ -20,12 +20,6 @@
     notice.hidden = false;
   }
 
-  function escapeHtml(value) {
-    const node = document.createElement('span');
-    node.textContent = String(value ?? '');
-    return node.innerHTML;
-  }
-
   async function api(action, data = {}) {
     const { data: { session } } = await sb.auth.getSession();
     if (!session?.access_token) throw new Error('Your session expired. Sign in again.');
@@ -61,18 +55,57 @@
     summary.textContent = query ? `${users.length} of ${allUsers.length} accounts` : `${allUsers.length} portal account${allUsers.length === 1 ? '' : 's'}`;
 
     if (!users.length) {
-      list.innerHTML = `<p class="up-empty">${query ? 'No accounts match your search.' : 'No portal accounts were found.'}</p>`;
+      const empty = document.createElement('p');
+      empty.className = 'up-empty';
+      empty.textContent = query ? 'No accounts match your search.' : 'No portal accounts were found.';
+      list.replaceChildren(empty);
       return;
     }
 
-    list.innerHTML = users.map(user => {
+    const cards = document.createDocumentFragment();
+    users.forEach(user => {
       const employee = user.role === 'employee';
       const name = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Account holder';
       const active = user.profile_missing !== true && user.is_active === true;
       const status = user.profile_missing ? 'Profile missing' : active ? 'Active' : 'Inactive';
-      const controls = employee ? '' : '<span class="up-readonly">Role-managed account</span>';
-      return `<article class="up-card" role="button" tabindex="0" aria-label="Open profile for ${escapeHtml(name)}" data-id="${escapeHtml(user.id)}"><div class="up-person"><div class="up-person-details"><strong>${escapeHtml(name)}</strong><span>${escapeHtml(user.email || 'No email address')}</span></div><span class="up-role" data-role="${escapeHtml(user.role || 'unknown')}">${escapeHtml(roleName(user.role))}</span></div><span class="up-status" data-active="${active}">${status}</span>${controls}</article>`;
-    }).join('');
+      const card = document.createElement('article');
+      card.className = 'up-card';
+      card.setAttribute('role', 'button');
+      card.tabIndex = 0;
+      card.setAttribute('aria-label', `Open profile for ${name}`);
+      card.dataset.id = String(user.id || '');
+
+      const person = document.createElement('div');
+      person.className = 'up-person';
+      const details = document.createElement('div');
+      details.className = 'up-person-details';
+      const nameNode = document.createElement('strong');
+      nameNode.textContent = name;
+      const emailNode = document.createElement('span');
+      emailNode.textContent = user.email || 'No email address';
+      details.append(nameNode, emailNode);
+
+      const role = document.createElement('span');
+      role.className = 'up-role';
+      role.dataset.role = String(user.role || 'unknown');
+      role.textContent = roleName(user.role);
+      person.append(details, role);
+
+      const state = document.createElement('span');
+      state.className = 'up-status';
+      state.dataset.active = String(active);
+      state.textContent = status;
+      card.append(person, state);
+
+      if (!employee) {
+        const readOnly = document.createElement('span');
+        readOnly.className = 'up-readonly';
+        readOnly.textContent = 'Role-managed account';
+        card.append(readOnly);
+      }
+      cards.append(card);
+    });
+    list.replaceChildren(cards);
   }
 
   async function load() {

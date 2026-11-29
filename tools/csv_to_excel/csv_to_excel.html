@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../assets/CSS/auth.css">
   <link rel="stylesheet" href="../../assets/CSS/app-shell.css">
   <style>html[data-protected]:not([data-authorized]) body>:not(#csvAuthStatus):not(noscript){display:none!important}html[data-authorized] #csvAuthStatus{display:none!important}</style>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
   <script defer src="../../assets/JavaScript/config.js"></script>
   <script defer src="../../assets/JavaScript/database.js"></script>
   <script defer src="./csv-auth.js"></script>
@@ -72,9 +72,9 @@
   </footer>
 
   <!-- PapaParse for CSV parsing -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" integrity="sha512-dfX5uYVXzyU8+KHqj8bjo7UkOdg18PaOtpa48djpNbZHwExddghZ+ZmzWT06R5v6NSk3ZUfsH6FNEDepLx9hPQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <!-- SheetJS for Excel export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="csv_to_excel.js"></script>
 </body>
 </html>

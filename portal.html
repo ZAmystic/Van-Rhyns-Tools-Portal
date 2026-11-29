@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./assets/CSS/management-link.css" />
   <link rel="stylesheet" href="./assets/CSS/app-shell.css" />
   <style>html[data-protected]:not([data-authorized]) body > :not(#authStatus):not(noscript) { display:none !important; } html[data-authorized] #authStatus { display:none !important; } [data-tool][hidden]{display:none!important}</style>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
   <script defer src="assets/JavaScript/config.js"></script>
   <script defer src="assets/JavaScript/database.js"></script>
 
@@ -32,7 +32,7 @@
     <h1 class="auth-title">Verifying your session</h1>
     <p class="auth-description">Checking access to the internal tools portal.</p>
     <div class="auth-actions">
-      <button class="auth-primary" type="button" onclick="location.reload()">Reload portal</button>
+    <button class="auth-primary" id="reloadPortal" type="button">Reload portal</button>
       <a class="auth-secondary" href="./index.html?reason=unavailable">Return to login</a>
     </div>
     <p class="auth-help">Authorised personnel only</p>
@@ -139,16 +139,6 @@
     </main>
     <footer class="site-footer"><p>MysticDev | Van Rhyns Attorneys &copy; 2026. All rights reserved.</p></footer>
   </div>
-  <script>
-    setTimeout(() => {
-      const status = document.getElementById('authStatus');
-      if (document.documentElement.hasAttribute('data-authorized') || window.logout || !status) return;
-      status.dataset.state = 'error';
-      status.querySelector('.auth-symbol').textContent = '!';
-      status.querySelector('.auth-title').textContent = 'Unable to open the portal';
-      status.querySelector('.auth-description').textContent = 'The authentication scripts did not load. Reload the page or contact your administrator.';
-      status.querySelector('.auth-help').textContent = 'Reference: AUTH-LOAD';
-    }, 12000);
-  </script>
+  <script defer src="assets/JavaScript/portal-load-fallback.js"></script>
 </body>
 </html>
