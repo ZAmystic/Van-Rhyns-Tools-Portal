@@ -167,8 +167,10 @@
         : 'Only an administrator can change an account role. Admin access is reserved.';
     document.getElementById('saveAccountChanges').hidden = !canEditDetails;
     document.getElementById('resetAccountPassword').hidden = !(
-      user.id !== currentProfile?.id && !user.profile_missing &&
-      (employee || currentProfile?.role === 'admin' && user.role === 'manager')
+      !user.profile_missing && (
+        user.id === currentProfile?.id || employee ||
+        currentProfile?.role === 'admin' && user.role === 'manager'
+      )
     );
     const note = document.getElementById('protectedAccountNote');
     note.hidden = user.role === 'employee' && !user.profile_missing && currentProfile?.role !== 'admin';
@@ -330,3 +332,4 @@
 
   init();
 })();
+
