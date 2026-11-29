@@ -221,12 +221,13 @@ async function handler(req, res) {
 
     if (body.action === 'reset_password') {
       const targetId = String(body.user_id || '');
-      if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(targetId) || targetId === authUser.id) {
-        return reply(res, 400, { error: 'Choose another valid account.' });
+      if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(targetId)) {
+        return reply(res, 400, { error: 'Choose a valid account.' });
       }
       const targetRows = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(targetId)}&select=id,role,is_active`);
       const target = targetRows?.[0];
-      if (!target || (actor.role !== 'admin' && target.role !== 'employee')) {
+      const isSelf = targetId === authUser.id;
+      if (!target || (!isSelf && actor.role !== 'admin' && target.role !== 'employee')) {
         return reply(res, 404, { error: 'Only accounts you manage can receive a password reset.' });
       }
       if (!portalUrl) return reply(res, 503, { error: 'Set PORTAL_URL in the server environment.' });
@@ -356,3 +357,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
+
