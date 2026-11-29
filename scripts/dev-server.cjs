@@ -39,4 +39,4 @@ const server = http.createServer((req,res) => {
   });
 });
 const port = Number(process.env.PORT || 3000);
-server.listen(port, '127.0.0.1', () => console.log(`Van Rhyns Portal: http://127.0.0.1:${port}`));
+server.listen(port, process.env.RENDER ? '0.0.0.0' : '127.0.0.1', () => console.log(`Van Rhyns Portal listening on port ${port}`));
