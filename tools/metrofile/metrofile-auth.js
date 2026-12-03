@@ -43,6 +43,7 @@
             }
             if (leaving) return;
             document.getElementById('staffName').textContent = user.email || [profile.first_name, profile.last_name].filter(Boolean).join(' ') || 'Staff member';
+            root.dataset.role = profile.role; root.dataset.fullName = [profile.first_name, profile.last_name].map(part => String(part || '').trim()).filter(Boolean).join(' ');
             root.setAttribute('data-authorized', '');
         } catch (error) {
             if (leaving) return;

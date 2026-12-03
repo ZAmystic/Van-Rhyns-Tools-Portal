@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-ZA" data-protected>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Account | Van Rhyns Attorneys</title>
+  <link rel="icon" href="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo%20Mini.png">
+  <link rel="stylesheet" href="../user-provisioning/user-provisioning.css">
+  <link rel="stylesheet" href="../../assets/CSS/app-shell.css">
+  <style>html:not([data-authorized]) .up-shell{display:none!important}</style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script defer src="../../assets/JavaScript/config.js"></script>
+  <script defer src="../../assets/JavaScript/database.js"></script>
+  <script defer src="./my-account.js"></script>
+</head>
+<body>
+  <p id="accountStatus" role="status" style="padding:24px">Loading your account...</p>
+  <noscript>Enable JavaScript to change your account.</noscript>
+  <div class="up-shell">
+    <header class="app-header up-header">
+      <a href="../../portal.html" class="app-header__back">Back to Home</a>
+      <img class="app-header__logo" src="../../assets/Images/Van%20Rhyns%20Attorneys%20Logo.png" alt="Van Rhyns Attorneys">
+      <div class="app-header__account"><div class="app-header__identity"><span>Signed in as</span><strong id="userEmail"></strong></div></div>
+    </header>
+    <main class="up-main">
+      <div class="up-heading"><h1>My Account</h1><p>Change your name or password. Ask Management to change your email or access.</p></div>
+      <div id="notice" class="up-notice" role="status" aria-live="polite" hidden></div>
+      <section class="up-panel"><div class="up-panel-title"><h2>Your details</h2></div>
+        <form id="detailsForm" class="up-form">
+          <label>First name<input name="first_name" autocomplete="given-name" maxlength="80" required></label>
+          <label>Last name<input name="last_name" autocomplete="family-name" maxlength="80" required></label>
+          <div class="up-form-actions"><button class="app-button app-button--primary" type="submit">Save details</button></div>
+        </form>
+      </section>
+      <section class="up-panel"><div class="up-panel-title"><h2>Change password</h2></div>
+        <form id="passwordForm" class="up-form">
+          <label class="up-email">Current password<input name="current" type="password" autocomplete="current-password" required></label>
+          <label>New password<input name="next" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label>Confirm new password<input name="confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+          <div class="up-form-actions"><button class="app-button app-button--primary" type="submit">Change password</button></div>
+        </form>
+      </section>
+    </main>
+    <footer class="up-footer">MysticDev | Van Rhyns Attorneys &copy; 2026. All rights reserved.</footer>
+  </div>
+</body>
+</html>

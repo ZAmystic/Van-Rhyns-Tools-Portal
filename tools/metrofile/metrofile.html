@@ -34,7 +34,7 @@
     <main class="workspace">
       <div class="page-heading">
         <div><div class="eyebrow">Physical records <span id="environmentLabel" class="environment" hidden></span></div><h1>MetroFile Organizer</h1><p>Find files, manage storage boxes and record file movements.</p></div>
-        <div class="heading-actions"><button class="button button-secondary" id="createBin" type="button">+ New bin</button><button class="button button-primary" id="createFile" type="button">+ Add file</button></div>
+        <div class="heading-actions"><button class="button button-secondary" id="uploadFiles" type="button" hidden>Upload Excel</button><button class="button button-secondary" id="createBin" type="button">+ New bin</button><button class="button button-primary" id="createFile" type="button">+ Add file</button></div>
       </div>
       <div class="notice" id="appMessage" role="status" hidden></div>
       <section class="stats" aria-label="Storage overview">
@@ -47,7 +47,7 @@
         <div class="panel-top"><div><h2 id="recordsHeading">Storage records</h2><p>Open a file or bin to view details, movements and audit history.</p></div><button type="button" id="refresh" class="button button-secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 12a7 7 0 0 1 12-5l3 5M19 12a7 7 0 0 1-12 5l-3-5"/></svg>Refresh</button></div>
         <div class="tabs" aria-label="Record type"><button type="button" id="filesTab" aria-pressed="true">Storage files</button><button type="button" id="binsTab" aria-pressed="false">Storage bins</button></div>
         <div class="toolbar">
-          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="search" type="search" maxlength="150" placeholder="Search reference, surname or box…" aria-label="Search storage records"></label>
+          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="search" type="search" maxlength="150" placeholder="Search VR ref, std ref, client or box…" aria-label="Search storage records"></label>
           <label class="location-filter"><span>Location</span><select id="location"><option value="all">All locations</option><option value="van_rhyns">Van Rhyns</option><option value="metrofile">MetroFile</option></select></label>
           <button type="button" class="button button-secondary" id="clearFilters">Clear</button>
         </div>

@@ -170,3 +170,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.account-link.logout-button { text-decoration: none; }
+.account-link.logout-button svg { transform: none; }
+@media (max-width: 1000px) { .account-link span { display: none; } }
+@media (max-width: 820px) { .account-link { margin-right: 8px; } }

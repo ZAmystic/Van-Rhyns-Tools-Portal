@@ -148,11 +148,23 @@ async function handler(req, res) {
     if (!takeActorQuota(authUser.id)) return reply(res, 429, { error: 'Too many requests. Try again shortly.' });
     const actorRows = await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=id,role,is_active`);
     const actor = actorRows?.[0];
+    const body = actor?.is_active === true ? await readBody(req) : {};
+    // Any active user may change their own name. Role, access and email stay protected.
+    if (actor?.is_active === true && body.action === 'update_own') {
+      const firstName = String(body.first_name || '').trim();
+      const lastName = String(body.last_name || '').trim();
+      if (!firstName || !lastName || firstName.length > 80 || lastName.length > 80) {
+        return reply(res, 400, { error: 'Enter your first and last name.' });
+      }
+      await request(`/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}`, {
+        method: 'PATCH', prefer: 'return=minimal', body: { first_name: firstName, last_name: lastName },
+      });
+      return reply(res, 200, { ok: true, message: 'Your details were saved.' });
+    }
     if (!actor || actor.is_active !== true || !['admin', 'manager'].includes(actor.role)) {
       return reply(res, 403, { error: 'Only active administrators and managers can manage employee accounts.' });
     }
 
-    const body = await readBody(req);
     if (body.action === 'list') {
       const profiles = [];
       for (let offset = 0; ; offset += 1000) {
@@ -216,7 +228,7 @@ async function handler(req, res) {
         try { await request(`/auth/v1/admin/users/${encodeURIComponent(invited.id)}`, { method: 'DELETE' }); } catch {}
         throw error;
       }
-      return reply(res, 200, { ok: true, message: 'Invitation sent. The employee can choose a password from the email link.' });
+      return reply(res, 200, { ok: true, message: 'Account created. A link to create a password was emailed to the employee.' });
     }
 
     if (body.action === 'reset_password') {

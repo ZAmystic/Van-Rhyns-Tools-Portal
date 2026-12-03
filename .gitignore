@@ -17,3 +17,6 @@ dist/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Contains client names: never commit
+supabase/private/
